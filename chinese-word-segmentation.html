@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中文分词智能助教 - 词语拖拽学习</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Microsoft YaHei', '微软雅黑';
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        /* Header Section */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            color: #333;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+        }
+
+        .instruction-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: #555;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+
+        /* Main Content Section */
+        .main-content {
+            margin-bottom: 40px;
+        }
+
+        /* Sentence Display Section */
+        .sentence-section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            margin-right: 10px;
+            border-radius: 2px;
+        }
+
+        .sentence-display {
+            background: linear-gradient(135deg, #667eea15, #764ba215);
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .original-sentence {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+            letter-spacing: 2px;
+            animation: fadeIn 0.6s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Words Area */
+        .words-section {
+            margin-bottom: 40px;
+        }
+
+        .words-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            background: #f9f9f9;
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            padding: 25px;
+            min-height: 120px;
+            align-items: flex-start;
+            align-content: flex-start;
+        }
+
+        .word-item {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: grab;
+            user-select: none;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .word-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.5);
+            cursor: grab;
+        }
+
+        .word-item:active {
+            cursor: grabbing;
+        }
+
+        .word-item.dragging {
+            opacity: 0.6;
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.7);
+        }
+
+        .word-item.placed {
+            background: linear-gradient(135deg, #4caf50, #45a049);
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+
+        .word-item::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: left 0.5s;
+        }
+
+        .word-item:hover::after {
+            left: 100%;
+        }
+
+        /* Target Wall Section */
+        .target-section {
+            margin-bottom: 40px;
+        }
+
+        .target-wall {
+            background: linear-gradient(to bottom, #fff9e6, #fff3cc);
+            border: 3px solid #ffc107;
+            border-radius: 12px;
+            padding: 30px;
+            min-height: 150px;
+            position: relative;
+        }
+
+        .target-wall::before {
+            content: '📌 词语墙 - 将词语拖到这里';
+            position: absolute;
+            top: 10px;
+            left: 20px;
+            font-size: 0.9em;
+            color: #ff9800;
+            font-weight: 600;
+        }
+
+        .drop-zone {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 30px;
+            min-height: 80px;
+            align-items: flex-start;
+            align-content: flex-start;
+            padding: 10px;
+        }
+
+        .drop-zone.drag-over {
+            background: rgba(255, 193, 7, 0.2);
+            border-radius: 8px;
+            outline: 2px dashed #ffc107;
+            outline-offset: -2px;
+        }
+
+        .dropped-word {
+            background: linear-gradient(135deg, #4caf50, #45a049);
+            color: white;
+            padding: 10px 18px;
+            border-radius: 20px;
+            font-size: 1em;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+            animation: slideIn 0.4s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dropped-word .remove-btn {
+            background: rgba(255, 255, 255, 0.3);
+            border: none;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 0.8em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .dropped-word .remove-btn:hover {
+            background: rgba(255, 255, 255, 0.6);
+            transform: scale(1.1);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px) scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
+        }
+
+        /* Completion Section */
+        .completion-message {
+            display: none;
+            background: linear-gradient(135deg, #4caf50, #45a049);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            margin-top: 30px;
+            animation: slideInUp 0.5s ease;
+        }
+
+        .completion-message.show {
+            display: block;
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .completion-message h3 {
+            font-size: 1.5em;
+            margin-bottom: 15px;
+        }
+
+        .completion-message p {
+            font-size: 1em;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        /* Control Buttons */
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            border: 2px solid #ddd;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+            border-color: #999;
+        }
+
+        /* Learning Tips */
+        .learning-tips {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+
+        .learning-tips h4 {
+            color: #1976d2;
+            margin-bottom: 12px;
+            font-size: 1.1em;
+        }
+
+        .learning-tips p {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+
+        .learning-tips ul {
+            color: #555;
+            margin-left: 20px;
+            line-height: 1.8;
+        }
+
+        .learning-tips li {
+            margin-bottom: 8px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .original-sentence {
+                font-size: 1.5em;
+            }
+
+            .sentence-display {
+                padding: 20px;
+                min-height: 80px;
+            }
+
+            .words-container,
+            .drop-zone {
+                min-height: 100px;
+            }
+
+            .target-wall {
+                min-height: 120px;
+            }
+
+            .word-item {
+                font-size: 1em;
+                padding: 10px 16px;
+            }
+
+            .controls {
+                gap: 10px;
+            }
+
+            button {
+                padding: 10px 20px;
+                font-size: 0.95em;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 1.4em;
+            }
+
+            .original-sentence {
+                font-size: 1.2em;
+            }
+
+            .section-title {
+                font-size: 1em;
+            }
+
+            .word-item {
+                font-size: 0.9em;
+                padding: 8px 12px;
+            }
+
+            .dropped-word {
+                font-size: 0.9em;
+                padding: 8px 12px;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+
+        /* Drag Over Animation */
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.7);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(255, 193, 7, 0);
+            }
+        }
+
+        .drop-zone.drag-over {
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Progress Indicator */
+        .progress-bar {
+            background: #e0e0e0;
+            height: 8px;
+            border-radius: 4px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.4s ease;
+            border-radius: 4px;
+        }
+
+        .progress-text {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 8px;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header Section -->
+        <div class="header">
+            <h1>🎓 中文分词智能助教</h1>
+            <p>像切水果一样分词语 - 体验交互式学习</p>
+            <div class="instruction-box">
+                💡 <strong>学习提示：</strong> 请将下方的词语拖拽到"词语墙"上，完成句子的分词。你可以观察词语如何从完整的句子中被拆分出来！
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Sentence Display Section -->
+            <div class="sentence-section">
+                <div class="section-title">📖 原始句子</div>
+                <div class="sentence-display">
+                    <div class="original-sentence">我喜欢吃苹果</div>
+                </div>
+            </div>
+
+            <!-- Words Section -->
+            <div class="words-section">
+                <div class="section-title">✂️ 分词结果（拖拽词语）</div>
+                <div class="words-container" id="wordsContainer">
+                    <!-- Words will be inserted here by JavaScript -->
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">进度: 0/4</div>
+            </div>
+
+            <!-- Target Wall Section -->
+            <div class="target-section">
+                <div class="section-title">📌 词语墙（拖拽目标区）</div>
+                <div class="target-wall">
+                    <div class="drop-zone" id="dropZone">
+                        <!-- Dropped words will appear here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Completion Message -->
+            <div class="completion-message" id="completionMessage">
+                <h3>🎉 恭喜！分词成功！</h3>
+                <p><strong>你已经完成了"我喜欢吃苹果"的分词！</strong></p>
+                <p>✅ 分词结果：<strong>我 / 喜欢 / 吃 / 苹果</strong></p>
+                <p style="margin-top: 20px; line-height: 1.8;">
+                    <strong>📚 分词小知识：</strong><br>
+                    中文分词就像用小刀把葡萄串切成小串。"喜欢"和"苹果"是完整的词语，而不能随意拆分。<br>
+                    正确的分词可以帮助计算机更好地理解中文的含义，就像我们读书时识别每个完整的词语一样。
+                </p>
+            </div>
+
+            <!-- Learning Tips -->
+            <div class="learning-tips">
+                <h4>💭 学习扩展 - 其他分词案例</h4>
+                <p><strong>案例1：</strong> "他跑步去学校"</p>
+                <p style="margin-left: 20px;">✅ 正确分词：他 / 跑步 / 去 / 学校（"跑步"是一个完整的词）</p>
+                <p style="margin-top: 15px;"><strong>案例2：</strong> "下雨天留客天"</p>
+                <p style="margin-left: 20px;">✅ 正确分词：下雨天 / 留 / 客天（这样才能理解句子含义）</p>
+                <p style="margin-top: 15px;"><strong>🎮 你也可以尝试：</strong></p>
+                <ul>
+                    <li>春天来了花儿开 → 春天 / 来了 / 花儿 / 开</li>
+                    <li>妈妈买了红苹果 → 妈妈 / 买了 / 红 / 苹果</li>
+                    <li>小狗爱啃肉骨头 → 小狗 / 爱 / 啃 / 肉 / 骨头</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Control Buttons -->
+        <div class="controls">
+            <button class="btn-primary" id="resetBtn">🔄 重新开始</button>
+            <button class="btn-secondary" id="undoBtn">↶ 撤销最后一个</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== Configuration ====================
+        const config = {
+            sentence: '我喜欢吃苹果',
+            words: ['我', '喜欢', '吃', '苹果'],
+            totalWords: 4
+        };
+
+        // ==================== State Management ====================
+        let state = {
+            droppedWords: [],
+            draggedElement: null,
+            dragOffset: { x: 0, y: 0 }
+        };
+
+        // ==================== DOM Elements ====================
+        const wordsContainer = document.getElementById('wordsContainer');
+        const dropZone = document.getElementById('dropZone');
+        const completionMessage = document.getElementById('completionMessage');
+        const resetBtn = document.getElementById('resetBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+
+        // ==================== Initialization ====================
+        function init() {
+            renderWords();
+            attachEventListeners();
+        }
+
+        // ==================== Render Words ====================
+        function renderWords() {
+            wordsContainer.innerHTML = '';
+            config.words.forEach((word, index) => {
+                if (!state.droppedWords.includes(index)) {
+                    const wordElement = createWordElement(word, index);
+                    wordsContainer.appendChild(wordElement);
+                }
+            });
+        }
+
+        // ==================== Create Word Element ====================
+        function createWordElement(word, index) {
+            const wordDiv = document.createElement('div');
+            wordDiv.className = 'word-item';
+            wordDiv.textContent = word;
+            wordDiv.draggable = true;
+            wordDiv.dataset.index = index;
+
+            // Drag Events
+            wordDiv.addEventListener('dragstart', handleDragStart);
+            wordDiv.addEventListener('dragend', handleDragEnd);
+
+            return wordDiv;
+        }
+
+        // ==================== Drag Event Handlers ====================
+        function handleDragStart(e) {
+            state.draggedElement = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', this.innerHTML);
+
+            // Visual feedback
+            const rect = this.getBoundingClientRect();
+            state.dragOffset.x = e.clientX - rect.left;
+            state.dragOffset.y = e.clientY - rect.top;
+        }
+
+        function handleDragEnd(e) {
+            state.draggedElement.classList.remove('dragging');
+            dropZone.classList.remove('drag-over');
+        }
+
+        // ==================== Drop Zone Event Handlers ====================
+        function attachEventListeners() {
+            dropZone.addEventListener('dragover', handleDragOver);
+            dropZone.addEventListener('dragleave', handleDragLeave);
+            dropZone.addEventListener('drop', handleDrop);
+
+            resetBtn.addEventListener('click', resetGame);
+            undoBtn.addEventListener('click', undoLastWord);
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            dropZone.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            if (e.target === dropZone) {
+                dropZone.classList.remove('drag-over');
+            }
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+
+            if (state.draggedElement) {
+                const wordIndex = parseInt(state.draggedElement.dataset.index);
+                const word = config.words[wordIndex];
+
+                // Prevent duplicates
+                if (!state.droppedWords.includes(wordIndex)) {
+                    state.droppedWords.push(wordIndex);
+                    addDroppedWord(word, wordIndex);
+                    renderWords();
+                    updateProgress();
+                    checkCompletion();
+                }
+
+                state.draggedElement = null;
+            }
+        }
+
+        // ==================== Add Dropped Word ====================
+        function addDroppedWord(word, index) {
+            const droppedWordDiv = document.createElement('div');
+            droppedWordDiv.className = 'dropped-word';
+            droppedWordDiv.dataset.index = index;
+
+            const wordText = document.createElement('span');
+            wordText.textContent = word;
+
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'remove-btn';
+            removeBtn.textContent = '✕';
+            removeBtn.addEventListener('click', () => removeDroppedWord(index));
+
+            droppedWordDiv.appendChild(wordText);
+            droppedWordDiv.appendChild(removeBtn);
+            dropZone.appendChild(droppedWordDiv);
+        }
+
+        // ==================== Remove Dropped Word ====================
+        function removeDroppedWord(index) {
+            state.droppedWords = state.droppedWords.filter(i => i !== index);
+            renderWords();
+            updateProgress();
+            completionMessage.classList.remove('show');
+        }
+
+        // ==================== Update Progress ====================
+        function updateProgress() {
+            const progress = state.droppedWords.length;
+            const percentage = (progress / config.totalWords) * 100;
+            progressFill.style.width = percentage + '%';
+            progressText.textContent = `进度: ${progress}/${config.totalWords}`;
+        }
+
+        // ==================== Check Completion ====================
+        function checkCompletion() {
+            if (state.droppedWords.length === config.totalWords) {
+                setTimeout(() => {
+                    completionMessage.classList.add('show');
+                    playCompletionAnimation();
+                }, 400);
+            }
+        }
+
+        // ==================== Completion Animation ====================
+        function playCompletionAnimation() {
+            const wordElements = document.querySelectorAll('.dropped-word');
+            wordElements.forEach((el, index) => {
+                el.style.animation = 'none';
+                setTimeout(() => {
+                    el.style.animation = 'slideIn 0.4s ease';
+                }, index * 100);
+            });
+        }
+
+        // ==================== Reset Game ====================
+        function resetGame() {
+            state.droppedWords = [];
+            completionMessage.classList.remove('show');
+            dropZone.innerHTML = '';
+            renderWords();
+            updateProgress();
+
+            // Smooth scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==================== Undo Last Word ====================
+        function undoLastWord() {
+            if (state.droppedWords.length > 0) {
+                state.droppedWords.pop();
+                renderWords();
+                updateProgress();
+                completionMessage.classList.remove('show');
+
+                // Remove last dropped word from DOM
+                const lastDropped = dropZone.lastChild;
+                if (lastDropped) {
+                    lastDropped.style.animation = 'slideIn 0.2s ease reverse';
+                    setTimeout(() => {
+                        lastDropped.remove();
+                    }, 200);
+                }
+            }
+        }
+
+        // ==================== Keyboard Shortcuts ====================
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === 'z') {
+                    e.preventDefault();
+                    undoLastWord();
+                } else if (e.key === 'r') {
+                    e.preventDefault();
+                    resetGame();
+                }
+            }
+        });
+
+        // ==================== Start App ====================
+        window.addEventListener('load', () => {
+            init();
+            updateProgress();
+        });
+    </script>
+</body>
+</html>
